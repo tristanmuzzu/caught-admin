@@ -123,7 +123,9 @@ function render() {
   $("n-pay").textContent = c.paying;
   $("n-trial").textContent = c.on_trial;
   $("n-free").textContent = c.free;
-  $("now-line").textContent = `${d.users} accounts in all.`;
+  // paying means a real payment: your own account and plans you gave away count as free
+  $("now-line").textContent = `${d.users} accounts in all.` + (c.given
+    ? ` Free includes ${c.given} on a plan nobody paid for: yours and the ones you gave.` : "");
 
   fill("plans", d.plans.map((p) => row(p.name,
     p.retired ? "no longer sold, running out" : p.paid_once ? `${p.n - p.paid_once} subscribed, ${p.paid_once} paid once for 30 days` : null,
