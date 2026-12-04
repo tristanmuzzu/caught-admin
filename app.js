@@ -27,7 +27,7 @@ if (location.hash.startsWith("#key=")) {
   fromLink = !standalone;
 }
 let key = store.get(), data = null, loading = false;
-const shown = { people: 10, demos: 8 };
+const shown = { people: 10, demos: 8, trials: 8 };
 
 const money = (c) => "$" + (c / 100).toLocaleString("en-US", { minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 });
 const short = (c) => c >= 100000 ? "$" + (c / 100000).toFixed(c >= 1000000 ? 0 : 1) + "K" : money(c);
@@ -126,6 +126,21 @@ function render() {
     if (p.refunded) li.lastChild.classList.add("gone");
     return li;
   }), "No payments yet.");
+
+  // Starter free trials: who started one and where each stands (older servers send no "trials")
+  $("trials-card").hidden = !d.trials;
+  if (d.trials) {
+    const date = (t) => new Date(t * 1000).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+    const by = (s) => d.trials.filter((t) => t.state === s).length;
+    $("trials-line").textContent = d.trials.length
+      ? `${d.trials.length} started: ${by("running")} running, ${by("paid")} paid, ${by("cancelled")} cancelled, ${by("ended")} ended unpaid.`
+      : "";
+    const says = { running: (t) => "running, charges " + date(t.until), paid: () => "paid after the trial",
+      cancelled: (t) => "cancelled" + (t.cancelled_at ? " " + date(t.cancelled_at) : ""), ended: () => "ended unpaid" };
+    const word = { running: "Running", paid: "Paid", cancelled: "Cancelled", ended: "Ended" };
+    list("trials", d.trials.map((t) => row(t.name || "No name", "started " + date(t.started) + " · " + (says[t.state] || (() => t.state))(t),
+      word[t.state] || t.state, ["running", "paid"].includes(t.state) ? "num" : "ago")), "No trials yet.");
+  }
 
   list("people", d.people.map((u) => row(u.name || "No name", u.plan + (u.until ? " until " + new Date(u.until * 1000).toLocaleDateString(undefined, { month: "short", day: "numeric" }) : ""),
     ago(u.joined), "ago")), "No users yet.");
