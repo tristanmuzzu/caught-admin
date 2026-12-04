@@ -27,10 +27,11 @@ if (location.hash.startsWith("#key=")) {
   fromLink = !standalone;
 }
 let key = store.get(), data = null, loading = false;
-const shown = { people: 10, demos: 8, trials: 8 };
+const shown = { people: 10, demos: 8, trials: 8, payments: 8 };
 
 const money = (c) => "$" + (c / 100).toLocaleString("en-US", { minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 });
-const short = (c) => c >= 100000 ? "$" + (c / 100000).toFixed(c >= 1000000 ? 0 : 1) + "K" : money(c);
+// the big 24 h number: whole dollars from $100 up, thousands as K, so it fits its third of a phone screen
+const short = (c) => c >= 100000 ? "$" + (c / 100000).toFixed(c >= 1000000 ? 0 : 1) + "K" : c >= 10000 ? "$" + Math.round(c / 100) : money(c);
 const ago = (t) => {
   const s = Math.max(0, data.now - t);
   if (s < 60) return "just now";
@@ -116,25 +117,33 @@ function render() {
   $("live").replaceChildren(...(d.live.length ? d.live.map((n) => el("span", {}, n.replace(/^(twitch|kick|youtube)-/, "")))
     : [el("span", { class: "none" }, "Nobody is live.")]));
 
-  const paid = d.plans.reduce((s, p) => s + p.n, 0);
-  fill("plans", [...d.plans.map((p) => row(p.name, null, p.n)),
-    row("Free", null, d.users - paid), row("All users", null, d.users)], "");
+  // who is paying, trying and free right now; older servers send no "customers"
+  const paying = d.plans.reduce((s, p) => s + p.n, 0);
+  const c = d.customers || { paying, on_trial: 0, free: d.users - paying };
+  $("n-pay").textContent = c.paying;
+  $("n-trial").textContent = c.on_trial;
+  $("n-free").textContent = c.free;
+  $("now-line").textContent = `${d.users} accounts in all.`;
 
-  fill("payments", d.payments.map((p) => {
+  fill("plans", d.plans.map((p) => row(p.name,
+    p.retired ? "no longer sold, running out" : p.paid_once ? `${p.n - p.paid_once} subscribed, ${p.paid_once} paid once for 30 days` : null,
+    p.n)), "Nobody is paying yet.");
+
+  list("payments", d.payments.filter((p) => p.cents > 0).map((p) => {
     const li = row(p.name || "Unknown customer", p.plan + (p.refunded ? " · refunded" : "") + " · " + ago(p.at),
       money(p.cents) + (p.currency && p.currency.toLowerCase() !== "usd" ? " " + p.currency.toUpperCase() : ""));
     if (p.refunded) li.lastChild.classList.add("gone");
     return li;
   }), "No payments yet.");
 
+  const date = (t) => new Date(t * 1000).toLocaleDateString(undefined, { month: "short", day: "numeric" });
   // Starter free trials: who started one and where each stands (older servers send no "trials")
   $("trials-card").hidden = !d.trials;
   if (d.trials) {
-    const date = (t) => new Date(t * 1000).toLocaleDateString(undefined, { month: "short", day: "numeric" });
     const by = (s) => d.trials.filter((t) => t.state === s).length;
-    $("trials-line").textContent = d.trials.length
-      ? `${d.trials.length} started: ${by("running")} running, ${by("paid")} paid, ${by("cancelled")} cancelled, ${by("ended")} ended unpaid.`
-      : "";
+    const parts = [["running", "running"], ["paid", "paid"], ["cancelled", "cancelled"], ["ended", "ended unpaid"]]
+      .filter(([s]) => by(s)).map(([s, w]) => `${by(s)} ${w}`);
+    $("trials-line").textContent = d.trials.length ? `${d.trials.length} started: ${parts.join(", ")}.` : "";
     const says = { running: (t) => "running, charges " + date(t.until), paid: () => "paid after the trial",
       cancelled: (t) => "cancelled" + (t.cancelled_at ? " " + date(t.cancelled_at) : ""), ended: () => "ended unpaid" };
     const word = { running: "Running", paid: "Paid", cancelled: "Cancelled", ended: "Ended" };
@@ -142,11 +151,14 @@ function render() {
       word[t.state] || t.state, ["running", "paid"].includes(t.state) ? "num" : "ago")), "No trials yet.");
   }
 
-  list("people", d.people.map((u) => row(u.name || "No name", u.plan + (u.until ? " until " + new Date(u.until * 1000).toLocaleDateString(undefined, { month: "short", day: "numeric" }) : ""),
+  list("people", d.people.map((u) => row(u.name || "No name",
+    u.trial ? `${u.plan} free trial, charges ${date(u.until)}` : u.plan + (u.until ? " until " + date(u.until) : ""),
     ago(u.joined), "ago")), "No users yet.");
 
+  // demos and affiliates only show while there is something in them
   const running = d.demos.list.filter((x) => x.state.startsWith("watching")).length;
   const queued = d.demos.list.filter((x) => x.state === "queued").length;
+  $("demos-card").hidden = !(running || queued);
   $("demo-line").textContent = `${running} watching of ${d.demos.spots} spots, ${queued} queued.`;
   list("demos", d.demos.list.map((x) => {
     const li = row(x.channel.replace(/^twitch-/, ""), x.state + (x.link ? ` · opened ${x.opens}×, downloaded ${x.downloads}×` : ""), "", "ago");
@@ -158,6 +170,7 @@ function render() {
     return li;
   }), "No demos yet.");
 
+  $("owed-card").hidden = !(d.owed.length || d.owed_waiting);
   fill("owed", d.owed.map((o) => row(o.name || "No name", o.payout || "no payout email", money(o.cents))), "Nothing payable now.");
   $("owed-line").textContent = d.owed_waiting ? `${money(d.owed_waiting)} more is still inside the refund window.` : "";
 

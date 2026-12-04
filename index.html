@@ -53,12 +53,46 @@
   </section>
   <p id="rev-line" class="sub"></p>
 
+  <section class="card now" aria-labelledby="now-h">
+    <h2 id="now-h">Customers right now</h2>
+    <div class="split">
+      <div><span id="n-pay">–</span><small>paying</small></div>
+      <a href="#trials-card" class="trial"><span id="n-trial">–</span><small>on free trial</small></a>
+      <div><span id="n-free">–</span><small>free</small></div>
+    </div>
+    <p id="now-line" class="sub"></p>
+  </section>
+
+  <section class="card">
+    <h2>Paying, by plan</h2>
+    <ul id="plans" class="rows"></ul>
+  </section>
+
+  <section class="card" id="trials-card" hidden>
+    <h2>Free trials</h2>
+    <p id="trials-line" class="sub"></p>
+    <ul id="trials" class="rows"></ul>
+    <button class="more" type="button" data-more="trials" hidden>Show all</button>
+  </section>
+
   <section class="card">
     <h2>Last 14 days</h2>
     <p id="day-pick" class="pick">Tap a day.</p>
     <div class="chart" id="chart-rev" aria-label="Revenue per day"></div>
     <div class="chart teal" id="chart-sign" aria-label="Sign-ups per day"></div>
     <div class="legend"><span class="k rev"></span>Revenue <span class="k sign"></span>Sign-ups</div>
+  </section>
+
+  <section class="card">
+    <h2>Payments</h2>
+    <ul id="payments" class="rows"></ul>
+    <button class="more" type="button" data-more="payments" hidden>Show all</button>
+  </section>
+
+  <section class="card">
+    <h2>Newest users</h2>
+    <ul id="people" class="rows"></ul>
+    <button class="more" type="button" data-more="people" hidden>Show all</button>
   </section>
 
   <section class="card" id="back-card" hidden>
@@ -72,37 +106,14 @@
     <div id="live" class="tags"></div>
   </section>
 
-  <section class="card">
-    <h2>Plans</h2>
-    <ul id="plans" class="rows"></ul>
-  </section>
-
-  <section class="card">
-    <h2>Payments</h2>
-    <ul id="payments" class="rows"></ul>
-  </section>
-
-  <section class="card" id="trials-card" hidden>
-    <h2>Free trials</h2>
-    <p id="trials-line" class="sub"></p>
-    <ul id="trials" class="rows"></ul>
-    <button class="more" type="button" data-more="trials" hidden>Show all</button>
-  </section>
-
-  <section class="card">
-    <h2>Newest users</h2>
-    <ul id="people" class="rows"></ul>
-    <button class="more" type="button" data-more="people" hidden>Show all</button>
-  </section>
-
-  <section class="card">
+  <section class="card" id="demos-card" hidden>
     <h2>Demo channels</h2>
     <p id="demo-line" class="sub"></p>
     <ul id="demos" class="rows"></ul>
     <button class="more" type="button" data-more="demos" hidden>Show all</button>
   </section>
 
-  <section class="card">
+  <section class="card" id="owed-card" hidden>
     <h2>Affiliates owed</h2>
     <ul id="owed" class="rows"></ul>
     <p id="owed-line" class="sub"></p>
