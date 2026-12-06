@@ -114,6 +114,20 @@ function render() {
       `${m.opened} back`)), "");
   }
 
+  // where visitors and sign-ups came from, 7 days, by channel (older servers send no "channels")
+  $("from-card").hidden = !d.channels;
+  if (d.channels) {
+    const w = (d.funnel && d.funnel.week_sign_up_from) || null;
+    const pct = (x) => x.opened ? Math.round(100 * x.picked / x.opened) + "%" : "–";
+    $("from-line").textContent = "Last 7 days. Visitors, then sign-ups and what they did."
+      + (w ? ` Sign-up page: ${pct(w["from a page"])} picked a way after one of our pages, `
+        + `${pct(w["straight to sign-up"])} when a link opened it straight.` : "");
+    fill("from", d.channels.map((r) => row(r.channel,
+      `${r.visitors} visitor${r.visitors === 1 ? "" : "s"} · ${r.claimed} claimed · ${r.paid} paid`
+        + (r.from.length ? " · " + r.from.map((f) => f.what).join(", ") : ""),
+      `${r.signed_up} sign-up${r.signed_up === 1 ? "" : "s"}`)), "Nobody yet.");
+  }
+
   $("live").replaceChildren(...(d.live.length ? d.live.map((n) => el("span", {}, n.replace(/^(twitch|kick|youtube)-/, "")))
     : [el("span", { class: "none" }, "Nobody is live.")]));
 
