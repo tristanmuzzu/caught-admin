@@ -114,6 +114,17 @@ function render() {
       `${m.opened} back`)), "");
   }
 
+  // Live as a feed or as a list on a phone (2026-12-08): claims per person each way, 7 days (older servers: none)
+  $("mode-card").hidden = !d.live_modes;
+  if (d.live_modes) {
+    $("mode-line").textContent = "Last 7 days. People who opened Live each way, how many of them claimed from it, and their claims.";
+    fill("modes", d.live_modes.filter((m) => m.people || m.claims).map((m) => row(m.way,
+      m.people == null ? `${m.claimers} ${m.claimers === 1 ? "person" : "people"} claimed`
+        : `${m.people} opened it · ${m.claimers} claimed (${m.people ? Math.round(100 * m.claimers / m.people) : 0}%)`
+          + (m.claimers ? ` · ${(m.claims / m.claimers).toFixed(1)} clips each` : ""),
+      `${m.claims} claim${m.claims === 1 ? "" : "s"}`)), "Nothing yet: counting since the feed went live.");
+  }
+
   // where visitors and sign-ups came from, 7 days, by channel (older servers send no "channels")
   $("from-card").hidden = !d.channels;
   if (d.channels) {
