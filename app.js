@@ -170,19 +170,28 @@ function render() {
   // Starter free trials: who started one and where each stands (older servers send no "trials")
   $("trials-card").hidden = !d.trials;
   if (d.trials) {
-    const by = (s) => d.trials.filter((t) => t.state === s).length;
-    const parts = [["running", "running"], ["paid", "paid"], ["cancelled", "cancelled"], ["ended", "ended unpaid"]]
-      .filter(([s]) => by(s)).map(([s, w]) => `${by(s)} ${w}`);
-    $("trials-line").textContent = d.trials.length ? `${d.trials.length} started: ${parts.join(", ")}.` : "";
+    // A cancelled trial keeps its days (billing.cancel, 2026-12-08), so "on free trial" up top counts it until
+    // they run out: split cancelled into still on it and over, or the two numbers disagree. The server says who
+    // is still on it ("on"): a trial cancelled before then lost its plan at once though its own end is ahead.
+    const left = (t) => t.state === "cancelled" && !!t.on;
+    const by = (f) => d.trials.filter(f).length;
+    const on = [[(t) => t.state === "running", "will be charged"], [left, "cancelled"]];
+    const over = [[(t) => t.state === "paid", "paid"], [(t) => t.state === "cancelled" && !left(t), "cancelled"],
+      [(t) => t.state === "ended", "ended unpaid"]];
+    const say = (groups) => groups.filter(([f]) => by(f)).map(([f, w]) => `${by(f)} ${w}`).join(", ");
+    const nOn = by((t) => t.state === "running" || left(t)), nOver = d.trials.length - nOn;
+    $("trials-line").textContent = d.trials.length ? `${d.trials.length} started.` +
+      (nOn ? ` ${nOn} still on it: ${say(on)}.` : "") + (nOver ? ` ${nOver} over: ${say(over)}.` : "") : "";
     const says = { running: (t) => "running, charges " + date(t.until), paid: () => "paid after the trial",
-      cancelled: (t) => "cancelled" + (t.cancelled_at ? " " + date(t.cancelled_at) : ""), ended: () => "ended unpaid" };
+      cancelled: (t) => "cancelled" + (t.cancelled_at ? " " + date(t.cancelled_at) : "") +
+        (left(t) ? ", free until " + date(t.until) + ", no charge" : ""), ended: () => "ended unpaid" };
     const word = { running: "Running", paid: "Paid", cancelled: "Cancelled", ended: "Ended" };
     list("trials", d.trials.map((t) => row(t.name || "No name", "started " + date(t.started) + " · " + (says[t.state] || (() => t.state))(t),
       word[t.state] || t.state, ["running", "paid"].includes(t.state) ? "num" : "ago")), "No trials yet.");
   }
 
   list("people", d.people.map((u) => row(u.name || "No name",
-    u.trial ? `${u.plan} free trial, charges ${date(u.until)}` : u.plan + (u.until ? " until " + date(u.until) : ""),
+    u.trial ? `${u.plan} free trial, ` + (u.trial_cancelled ? `cancelled, free until ${date(u.until)}` : `charges ${date(u.until)}`) : u.plan + (u.until ? " until " + date(u.until) : ""),
     ago(u.joined), "ago")), "No users yet.");
 
   // demos and affiliates only show while there is something in them
