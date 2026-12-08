@@ -106,9 +106,12 @@ function render() {
   const g = d.engagement;
   $("back-card").hidden = !g;
   if (g) {
+    // the same people split by whether they named a page they post on (older servers send no split)
+    const of = (x) => `${x.came_back} of ${x.signed_up}` + (x.signed_up ? ` (${Math.round(100 * x.came_back / x.signed_up)}%)` : "");
+    const paged = (x) => x.with_page ? ` With a page named: ${of(x.with_page)}; without: ${of(x.without_page)}.` : "";
     const c = g.cohort, pct = c.signed_up ? ` (${Math.round(100 * c.came_back / c.signed_up)}%)` : "";
     $("back-line").textContent = `${g.claimers_24h} people claimed in 24 h, ${g.claimers_7d} in 7 days. Of ${c.signed_up} who signed up `
-      + `2 to 9 days ago, ${c.came_back} claimed again later${pct}. ${g.away_with_clips} away 2+ days with clips to claim, `
+      + `2 to 9 days ago, ${c.came_back} claimed again later${pct}.${paged(c)} ${g.away_with_clips} away 2+ days with clips to claim, `
       + `${g.no_channel_7d} new this week without a channel.`;
     fill("back", g.messages.map((m) => row(m.name, `${m.delivered} of ${m.sent} delivered to ${m.people} people, 7 days`,
       `${m.opened} back`)), "");
